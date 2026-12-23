@@ -13,15 +13,23 @@ import java.util.concurrent.CompletableFuture;
 
 final class Ai {
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("alchemy.json");
-    private static final Path RECIPES = FabricLoader.getInstance().getConfigDir().resolve("alchemy-recipes.json");
+    private static final Path RECIPES = FabricLoader.getInstance().getConfigDir().resolve("alchemy-recipes-2.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static final String PROMPT = """
-            Ты алхимический стол в Minecraft. По предметам и их расположению в сетке 3x3
-            придумай 3 разных логичных результата крафта. Учитывай названия в кавычках.
-            Ответь только JSON-массивом из 3 объектов:
-            {"name": "название по-русски", "description": "одно короткое предложение",
-             "item": "самый похожий по виду ванильный id, например minecraft:iron_ingot"}""";
+            Ты алхимический стол в Minecraft. Придумай результат крафта из предметов в сетке 3x3.
+            Правила логики:
+            1. Результат состоит только из того, что положено: учитывай материал, свойства, состав и расположение.
+            2. Один крафт это один небольшой инженерный шаг. Сложные вещи требуют нескольких деталей.
+            3. Телепортация, измерения, полёт, оружие массового поражения невозможны из пары
+               простых материалов: сначала получаются детали, сплавы и заготовки.
+            4. Название должно быть понятным, без магии там, где для неё нет причины.
+            5. Если ничего разумного не выходит, верни [].
+            Ответь только JSON-массивом из 1-3 разных объектов:
+            {"name":"по-русски","description":"что это и почему так вышло, одно короткое предложение",
+             "palette":{"a":"#rrggbb","b":"#rrggbb"},"pixels":[16 строк по 16 символов]}
+            pixels это пиксель-арт предмета в стиле Minecraft: "." прозрачно, буквы из palette.
+            Тёмный контур, 3-6 цветов, форма узнаваемая и соответствует названию.""";
     private static JsonObject config, recipes = new JsonObject();
 
     static void load() {
@@ -68,10 +76,10 @@ final class Ai {
             messages.add(message("user", grid));
             JsonObject body = new JsonObject();
             body.addProperty("model", config.get("model").getAsString());
-            body.addProperty("max_tokens", 2000);
+            body.addProperty("max_tokens", 16000);
             body.add("messages", messages);
             HttpRequest request = HttpRequest.newBuilder(URI.create(config.get("url").getAsString()))
-                    .timeout(Duration.ofSeconds(90))
+                    .timeout(Duration.ofSeconds(120))
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + config.get("key").getAsString())
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
