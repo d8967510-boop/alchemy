@@ -71,6 +71,7 @@ public class AlchemyMod implements ModInitializer {
         STATION_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("station"),
                 BlockEntityType.Builder.of(Station.Entity::new, TABLE, ENGINEER).build(null));
         EngineerMenu.registerNetwork();
+        Keys.register();
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(ENGINEER));
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(TABLE));
     }

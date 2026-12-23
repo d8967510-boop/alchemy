@@ -34,6 +34,7 @@ public class AlchemyClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        KeysClient.register();
         MenuScreens.register(AlchemyMod.MENU, TableScreen::new);
         MenuScreens.register(AlchemyMod.ENGINEER_MENU, EngineerScreen::new);
         for (var item : Things.ALL)

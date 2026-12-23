@@ -56,7 +56,7 @@ final class Mechanics {
         return Math.max(min, Math.min(max, value));
     }
 
-    private static List<JsonObject> list(ItemStack stack, String when) {
+    static List<JsonObject> list(ItemStack stack, String when) {
         List<JsonObject> out = new ArrayList<>();
         String json = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                 .copyTag().getString("mechanics");
@@ -88,7 +88,7 @@ final class Mechanics {
         return longest;
     }
 
-    private static void apply(JsonObject m, String action, ServerLevel world, Vec3 origin,
+    static void apply(JsonObject m, String action, ServerLevel world, Vec3 origin,
                               Player player, LivingEntity hit) {
         String target = text(m, "target");
         int radius = number(m, "radius", 4, 1, 8);
