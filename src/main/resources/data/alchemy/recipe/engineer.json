@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" R ","ICI"," I "],"key":{"R":{"item":"minecraft:redstone"},"I":{"item":"minecraft:iron_ingot"},"C":{"item":"minecraft:crafting_table"}},"result":{"id":"alchemy:engineer"}}
