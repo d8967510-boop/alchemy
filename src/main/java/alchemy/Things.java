@@ -99,6 +99,11 @@ final class Things {
         tag.putString("about", about);
         tag.putString("parts", parts);
         tag.putString("art", palette + " " + rows);
+        if (o.has("mechanics")) tag.putString("mechanics", o.get("mechanics").toString());
+        tag.putBoolean("mine3", type.equals("pickaxe") && o.has("mine3") && o.get("mine3").getAsBoolean());
+        if (type.equals("block") && o.has("magnet") && o.get("magnet").getAsBoolean())
+            tag.putInt("magnet", power + 3);
+        tag.putString("material", o.has("material") ? o.get("material").getAsString() : "iron");
         if (type.equals("chest")) tag.putInt("rows", Math.min(power, 6));
         tag.putString("ability", o.has("ability") ? o.get("ability").getAsString() : "none");
         s.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
@@ -112,7 +117,8 @@ final class Things {
                     new FoodProperties.Builder().nutrition(power).saturationModifier(0.5f).build());
             case "weapon" -> attribute(s, Attributes.ATTACK_DAMAGE, power, EquipmentSlotGroup.MAINHAND);
             case "pickaxe" -> s.set(DataComponents.TOOL, new Tool(
-                    List.of(Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_PICKAXE, 2f + power)), 1f, 1));
+                    List.of(Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_PICKAXE, 2f + power * 2),
+                            Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_SHOVEL, 2f + power * 2)), 1f, 1));
             case "helmet" -> attribute(s, Attributes.ARMOR, Math.min(power, 3), EquipmentSlotGroup.HEAD);
             case "chestplate" -> attribute(s, Attributes.ARMOR, Math.min(power, 8), EquipmentSlotGroup.CHEST);
             case "leggings" -> attribute(s, Attributes.ARMOR, Math.min(power, 6), EquipmentSlotGroup.LEGS);
@@ -133,8 +139,28 @@ final class Things {
         Gadget() { super(new Item.Properties()); }
 
         @Override
+        public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+            if (attacker instanceof Player player && !player.getCooldowns().isOnCooldown(this)) {
+                int cooldown = Mechanics.run(stack, "hit", player.level(), player.position(), player, target);
+                if (cooldown > 0) player.getCooldowns().addCooldown(this, cooldown);
+            }
+            return true;
+        }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+            if (entity instanceof Player player && (selected || player.getOffhandItem() == stack))
+                Mechanics.run(stack, "tick", level, player.position(), player, null);
+        }
+
+        @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             ItemStack stack = player.getItemInHand(hand);
+            int cooldown = Mechanics.run(stack, "use", level, player.position(), player, null);
+            if (cooldown > 0) {
+                player.getCooldowns().addCooldown(this, cooldown);
+                return InteractionResultHolder.success(stack);
+            }
             String ability = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                     .copyTag().getString("ability");
             var effect = switch (ability) {
@@ -177,6 +203,12 @@ final class Things {
         public EquipmentSlot getEquipmentSlot() { return slot; }
 
         @Override
+        public void inventoryTick(ItemStack stack, Level level, Entity entity, int index, boolean selected) {
+            if (entity instanceof Player player && player.getItemBySlot(slot) == stack)
+                Mechanics.run(stack, "tick", level, player.position(), player, null);
+        }
+
+        @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             return swapWithEquipmentSlot(this, level, player, hand);
         }
@@ -188,6 +220,28 @@ final class Things {
         @Override
         public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
             return new CubeEntity(pos, state);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
+                Level level, BlockState state, BlockEntityType<T> type) {
+            if (level.isClientSide || type != CUBE_ENTITY) return null;
+            return (world, pos, s, be) -> {
+                if (world.hasNeighborSignal(pos))
+                    Mechanics.run(((CubeEntity) be).item, "redstone", world, Vec3.atCenterOf(pos), null, null);
+                int radius = ((CubeEntity) be).item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                        .copyTag().getInt("magnet");
+                if (radius == 0 || !world.hasNeighborSignal(pos)) return;
+                Vec3 center = Vec3.atCenterOf(pos);
+                for (Mob mob : world.getEntitiesOfClass(Mob.class,
+                        new net.minecraft.world.phys.AABB(pos).inflate(radius))) {
+                    Vec3 way = center.subtract(mob.position());
+                    if (way.length() < 1.3) continue;
+                    mob.setDeltaMovement(mob.getDeltaMovement().scale(0.8).add(way.normalize().scale(0.15)));
+                    mob.hurtMarked = true;
+                }
+            };
         }
 
         @Override

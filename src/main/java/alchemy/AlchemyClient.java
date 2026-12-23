@@ -50,10 +50,15 @@ public class AlchemyClient implements ClientModInitializer {
             model.body.visible = slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS;
             model.leftArm.visible = model.rightArm.visible = slot == EquipmentSlot.CHEST;
             model.leftLeg.visible = model.rightLeg.visible = slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET;
-            var texture = ResourceLocation.withDefaultNamespace("textures/models/armor/iron_layer_"
+            String kind = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                    .copyTag().getString("material");
+            if (!java.util.List.of("leather", "chainmail", "gold", "diamond", "netherite").contains(kind))
+                kind = "iron";
+            int color = kind.equals("leather") || kind.equals("iron") ? mainColor(stack) : 0xFFFFFFFF;
+            var texture = ResourceLocation.withDefaultNamespace("textures/models/armor/" + kind + "_layer_"
                     + (slot == EquipmentSlot.LEGS ? 2 : 1) + ".png");
             model.renderToBuffer(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(texture)),
-                    light, OverlayTexture.NO_OVERLAY, mainColor(stack));
+                    light, OverlayTexture.NO_OVERLAY, color);
         }, Things.HELMET, Things.CHEST, Things.LEGS, Things.BOOTS);
         BlockEntityRenderers.register(Things.CUBE_ENTITY, context ->
                 (be, delta, pose, buffers, light, overlay) -> cube(be.item, pose, buffers, light, overlay));

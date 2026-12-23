@@ -37,10 +37,15 @@ public class EngineerMenu extends AbstractContainerMenu {
             "type":"item|weapon|pickaxe|food|helmet|chestplate|leggings|boots|block|chest",
             "power":1-10,"ability":"none|speed|jump|night_vision|fire_resistance|dash|lightning",
             chest это блок-хранилище, power от 1 до 6 задаёт число рядов по 9 ячеек.
+            Ещё поля: "mine3":true (только type pickaxe: бур, ломает куб 3x3x3),
+            "magnet":true (только type block: при сигнале редстоуна притягивает мобов, радиус = power+3),
+            "material":"leather|chainmail|iron|gold|diamond|netherite" (вид брони на персонаже),
+            "missing":"что из желания игрока сделать этими полями нельзя" или пустая строка.
+            Если главная функция желания невыполнима, верни ok=false и объясни это.
             ability работает только при type item. Не обещай того, чего нет в этих полях
             (например, верстак 4x4 пока невозможен). Картинку переделай под новое назначение,
             сохранив материалы и цвета. Для block и chest это сплошная текстура грани 16x16.
-            """ + Ai.ART + "}";
+            """ + Mechanics.PROMPT + Ai.ART + "}";
 
     private final SimpleContainer input;
     private final ContainerLevelAccess access;
@@ -102,6 +107,8 @@ public class EngineerMenu extends AbstractContainerMenu {
                     return;
                 }
                 input.setItem(0, Things.build(o, parts));
+                if (o.has("missing") && !o.get("missing").getAsString().isBlank())
+                    Station.Entity.tell(player, "Пока не умею: " + o.get("missing").getAsString());
                 Station.Entity.tell(player, "Инженерный стол готов, заберите предмет.");
             } catch (RuntimeException e) {
                 Station.Entity.tell(player, "Не получилось, попробуйте ещё раз: " + e.getMessage());

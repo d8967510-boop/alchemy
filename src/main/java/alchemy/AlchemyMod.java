@@ -31,6 +31,8 @@ public class AlchemyMod implements ModInitializer {
     public static MenuType<AlchemyMenu> MENU;
     static BlockEntityType<Station.Entity> STATION_ENTITY;
 
+    private static boolean drilling;
+
     static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath("alchemy", path);
     }
@@ -38,6 +40,24 @@ public class AlchemyMod implements ModInitializer {
     @Override
     public void onInitialize() {
         Ai.load();
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, be) -> {
+            if (drilling || player.isShiftKeyDown()
+                    || !(player instanceof net.minecraft.server.level.ServerPlayer miner)) return;
+            if (!miner.getMainHandItem().getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getBoolean("mine3")) return;
+            drilling = true;
+            try {
+                for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+                    BlockState other = world.getBlockState(p);
+                    if (other.isAir() || other.hasBlockEntity() || other.getDestroySpeed(world, p) < 0) continue;
+                    if (other.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
+                            || other.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL))
+                        miner.gameMode.destroyBlock(p.immutable());
+                }
+            } finally {
+                drilling = false;
+            }
+        });
         Registry.register(BuiltInRegistries.BLOCK, id("table"), TABLE);
         Registry.register(BuiltInRegistries.ITEM, id("table"), new BlockItem(TABLE, new Item.Properties()));
         Registry.register(BuiltInRegistries.ITEM, id("thing"), THING);
