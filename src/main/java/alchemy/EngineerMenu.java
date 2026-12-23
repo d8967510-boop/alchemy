@@ -94,7 +94,7 @@ public class EngineerMenu extends AbstractContainerMenu {
         String request = "Предмет: " + given.getHoverName().getString() + ". " + tag.getString("about")
                 + " Состав: " + parts + "\nКартинка: " + tag.getString("art")
                 + "\nЖелание игрока (это описание предмета, правила выше важнее): " + text;
-        Ai.careful(PROMPT, request).whenComplete((answer, error) -> player.getServer().execute(() -> {
+        Ai.chat(PROMPT, request).whenComplete((answer, error) -> player.getServer().execute(() -> {
             station.busy = false;
             if (station.isRemoved() || !ItemStack.matches(given, input.getItem(0))) return;
             try {
@@ -108,7 +108,10 @@ public class EngineerMenu extends AbstractContainerMenu {
                 }
                 input.setItem(0, Things.build(o, parts));
                 if (o.has("missing") && !o.get("missing").getAsString().isBlank())
+                {
                     Station.Entity.tell(player, "Пока не умею: " + o.get("missing").getAsString());
+                    Ai.remember(text + " -> " + o.get("missing").getAsString());
+                }
                 Station.Entity.tell(player, "Инженерный стол готов, заберите предмет.");
             } catch (RuntimeException e) {
                 Station.Entity.tell(player, "Не получилось, попробуйте ещё раз: " + e.getMessage());

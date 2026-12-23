@@ -35,6 +35,11 @@ final class Mechanics {
             use: правая кнопка (type item, weapon, pickaxe). hit: удар (те же типы).
             tick: пока в руке или надето. redstone: только type block или chest.
             self: игрок; around: мобы вокруг; look: куда смотрит игрок; monster: ближайший монстр.
+            action throw: бросить предмет и вернуть (when use или key_X), "on_hit":"lightning|explode|ignite|damage".
+            Для молота Тора: {"when":"use","action":"throw","on_hit":"lightning"}.
+            Управляемый полёт (джетпак, крылья): {"when":"key_X","action":"jetpack","mode":"toggle"}.
+            Топливо и полоска на экране есть у полёта всегда, перезарядка тоже: это не нужно делать механикой.
+            Если игрок просит поведение, поле mechanics обязательно, одного урона мало.
             Ещё action движения: dash, backdash, leap, high_jump, hover, glide, boost (рывок по взгляду),
             jetpack, levitate, slow_fall, slam (вниз), stop, teleport_look, blink, teleport_up,
             teleport_spawn, random_teleport, mark (запомнить место), recall (вернуться), swap, bring,
@@ -107,6 +112,12 @@ final class Mechanics {
                 targets.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(origin)));
                 targets = new ArrayList<>(targets.subList(0, 1));
             }
+        }
+
+        if (action.equals("throw")) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer thrower)
+                Extras.throwItem(thrower, text(m, "on_hit"), power);
+            return;
         }
 
         if (Movement.NAMES.contains(action)) {
@@ -186,6 +197,7 @@ final class Mechanics {
             }
             default -> { }
         }
-        e.hurtMarked = true;
+        if (action.equals("pull") || action.equals("push") || action.equals("launch") || action.equals("damage"))
+            e.hurtMarked = true;
     }
 }

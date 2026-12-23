@@ -78,10 +78,7 @@ final class Movement {
                 effect(e, MobEffects.SLOW_FALLING, time, 0);
             }
             case "boost" -> e.setDeltaMovement(look.scale(force));
-            case "jetpack" -> {
-                e.setDeltaMovement(look.x * 0.5, 0.4 + power * 0.05, look.z * 0.5);
-                effect(e, MobEffects.SLOW_FALLING, time, 0);
-            }
+            case "jetpack" -> effect(e, MobEffects.SLOW_FALLING, time, 0);
             case "levitate" -> effect(e, MobEffects.LEVITATION, time, power > 5 ? 1 : 0);
             case "slow_fall" -> effect(e, MobEffects.SLOW_FALLING, time, 0);
             case "slam" -> {
@@ -151,6 +148,8 @@ final class Movement {
                     (Math.random() - 0.5) * force * 2);
             default -> { }
         }
-        e.hurtMarked = true;
+        if (!Set.of("levitate", "slow_fall", "sprint", "jump_power", "swim_speed", "slow", "jetpack",
+                "mark", "recall", "teleport_look", "blink", "teleport_up", "teleport_spawn",
+                "random_teleport", "swap", "bring", "behind").contains(action)) e.hurtMarked = true;
     }
 }

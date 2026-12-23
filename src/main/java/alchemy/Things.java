@@ -112,6 +112,16 @@ final class Things {
                 Component.literal(about).withStyle(ChatFormatting.GRAY),
                 Component.literal("Состав: " + parts).withStyle(ChatFormatting.DARK_GRAY))));
 
+        if (o.has("mechanics")) {
+            var lines = new ArrayList<Component>(s.get(DataComponents.LORE).lines());
+            for (var element : o.getAsJsonArray("mechanics")) {
+                var m = element.getAsJsonObject();
+                lines.add(Component.literal("⚙ " + (m.has("when") ? m.get("when").getAsString() : "?") + " → "
+                        + (m.has("action") ? m.get("action").getAsString() : "?")).withStyle(ChatFormatting.AQUA));
+            }
+            s.set(DataComponents.LORE, new ItemLore(lines));
+        }
+
         switch (type) {
             case "food" -> s.set(DataComponents.FOOD,
                     new FoodProperties.Builder().nutrition(power).saturationModifier(0.5f).build());

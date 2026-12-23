@@ -88,6 +88,13 @@ final class Ai {
                 + "\nСтрого проверь логику, баланс и картинку, исправь недостатки. Формат тот же."));
     }
 
+    static void remember(String line) {
+        try {
+            Files.writeString(FabricLoader.getInstance().getConfigDir().resolve("alchemy-missing.txt"),
+                    line + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException ignored) { }
+    }
+
     static CompletableFuture<String> chat(String system, String user) {
         try {
             JsonArray messages = new JsonArray();
@@ -97,7 +104,7 @@ final class Ai {
             body.addProperty("model", config.get("model").getAsString());
             body.addProperty("max_tokens", 32000);
             String url = config.get("url").getAsString();
-            if (url.contains("googleapis")) body.addProperty("reasoning_effort", "high");
+            if (url.contains("googleapis")) body.addProperty("reasoning_effort", "medium");
             body.add("messages", messages);
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .timeout(Duration.ofSeconds(240))
@@ -118,7 +125,9 @@ final class Ai {
                                 CompletableFuture.delayedExecutor(5, java.util.concurrent.TimeUnit.SECONDS))
                         .thenCompose(x -> send(request, tries - 1));
             if (r.statusCode() != 200)
-                return CompletableFuture.failedFuture(new RuntimeException("HTTP " + r.statusCode()));
+                return CompletableFuture.failedFuture(new RuntimeException(r.statusCode() == 429
+                        ? "кончился лимит запросов Google. Подождите или смените модель."
+                        : "HTTP " + r.statusCode()));
             return CompletableFuture.completedFuture(JsonParser.parseString(r.body()).getAsJsonObject()
                     .getAsJsonArray("choices").get(0).getAsJsonObject()
                     .getAsJsonObject("message").get("content").getAsString());

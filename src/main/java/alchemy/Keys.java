@@ -117,8 +117,20 @@ final class Keys {
             player.displayClientMessage(Component.literal("Способность выключена"), true);
             return;
         }
+        for (ItemStack stack : equipped(player))
+            for (JsonObject m : Mechanics.list(stack, trigger)) {
+                String action = m.has("action") ? m.get("action").getAsString() : "";
+                if (action.equals("jetpack")) {
+                    if (!held) Extras.toggleFlight(player, trigger);
+                    return;
+                }
+            }
         long wait = READY.getOrDefault(key, 0L) - now;
-        if (wait > 0) return;
+        if (wait > 0) {
+            if (!held) player.displayClientMessage(
+                    Component.literal("Перезарядка: " + (wait + 19) / 20 + " с"), true);
+            return;
+        }
         int cooldown = 0;
         for (ItemStack stack : equipped(player))
             for (JsonObject m : Mechanics.list(stack, trigger)) {
