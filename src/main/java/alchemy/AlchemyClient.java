@@ -121,10 +121,10 @@ public class AlchemyClient implements ClientModInitializer {
 
         EngineerScreen(EngineerMenu menu, Inventory inv, Component title) {
             super(menu, inv, title);
-            imageWidth = menu.side == 3 ? 200 : 258;
-            imageHeight = menu.inventoryY() + 82;
-            inventoryLabelX = menu.side == 3 ? 20 : 48;
-            inventoryLabelY = menu.inventoryY() - 11;
+            imageWidth = 200;
+            imageHeight = 182;
+            inventoryLabelX = 20;
+            inventoryLabelY = 89;
         }
 
         @Override
@@ -189,10 +189,10 @@ public class AlchemyClient implements ClientModInitializer {
 
         TableScreen(AlchemyMenu menu, Inventory inv, Component title) {
             super(menu, inv, title);
-            imageWidth = 200;
-            imageHeight = 182;
-            inventoryLabelX = 20;
-            inventoryLabelY = 89;
+            imageWidth = menu.side == 3 ? 200 : 258;
+            imageHeight = menu.inventoryY() + 82;
+            inventoryLabelX = menu.side == 3 ? 20 : 48;
+            inventoryLabelY = menu.inventoryY() - 11;
         }
 
         private Button button(String text, int x, int y, int width, int id) {
