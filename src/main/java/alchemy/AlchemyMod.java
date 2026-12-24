@@ -28,6 +28,7 @@ public class AlchemyMod implements ModInitializer {
     public static final Item THING = new Things.Gadget();
     public static final Block ENGINEER = new Station.Table(true);
     public static MenuType<EngineerMenu> ENGINEER_MENU;
+    public static final Block DECON = new Station.Table(false);
     public static MenuType<AlchemyMenu> MENU;
     static BlockEntityType<Station.Entity> STATION_ENTITY;
 
@@ -68,11 +69,16 @@ public class AlchemyMod implements ModInitializer {
         Registry.register(BuiltInRegistries.ITEM, id("engineer"), new BlockItem(ENGINEER, new Item.Properties()));
         ENGINEER_MENU = Registry.register(BuiltInRegistries.MENU, id("engineer"),
                 new MenuType<>(EngineerMenu::new, FeatureFlags.VANILLA_SET));
+        Registry.register(BuiltInRegistries.BLOCK, id("decon"), DECON);
+        Registry.register(BuiltInRegistries.ITEM, id("decon"), new BlockItem(DECON, new Item.Properties()));
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(DECON));
+        Summons.register();
         STATION_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("station"),
-                BlockEntityType.Builder.of(Station.Entity::new, TABLE, ENGINEER).build(null));
+                BlockEntityType.Builder.of(Station.Entity::new, TABLE, ENGINEER, DECON).build(null));
         EngineerMenu.registerNetwork();
         Keys.register();
         Extras.register();
+        World.register();
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(ENGINEER));
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(TABLE));
     }

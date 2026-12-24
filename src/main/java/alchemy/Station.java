@@ -44,7 +44,8 @@ final class Station {
                 player.openMenu(new SimpleMenuProvider((id, inv, p) -> engineer
                         ? new EngineerMenu(id, inv, access, station)
                         : new AlchemyMenu(id, inv, access, station),
-                        Component.literal(engineer ? "Инженерный стол" : "Алхимический стол")));
+                        Component.literal(engineer ? "Инженерный стол"
+                        : state.is(AlchemyMod.DECON) ? "Деконструктор" : "Алхимический стол")));
             }
             return InteractionResult.SUCCESS;
         }

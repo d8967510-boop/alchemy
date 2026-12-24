@@ -75,7 +75,10 @@ final class Ai {
     }
 
     static CompletableFuture<List<JsonObject>> ask(String grid) {
-        return chat(CRAFT, grid).thenApply(text -> {
+        return chat(grid.startsWith("РАЗБЕРИ") ? CRAFT + """
+
+                Сейчас ты ДЕКОНСТРУКТОР: вместо крафта назови 3 разные составные части одного предмета,
+                каждая на шаг проще него (алмаз -> осколок алмаза, вода -> водород). Формат тот же.""" : CRAFT, grid).thenApply(text -> {
             List<JsonObject> out = new ArrayList<>();
             String json = text.substring(text.indexOf('['), text.lastIndexOf(']') + 1);
             for (JsonElement e : JsonParser.parseString(json).getAsJsonArray()) out.add(e.getAsJsonObject());

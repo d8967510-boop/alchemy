@@ -99,6 +99,20 @@ final class Things {
         tag.putString("about", about);
         tag.putString("parts", parts);
         tag.putString("art", palette + " " + rows);
+        if (type.equals("creature") && o.has("creature")) tag.putString("creature", o.get("creature").toString());
+        if (type.equals("vehicle")) tag.putBoolean("fly", o.has("fly") && o.get("fly").getAsBoolean());
+        if (o.has("model")) {
+            StringBuilder boxes = new StringBuilder();
+            int count = 0;
+            for (var element : o.getAsJsonArray("model")) {
+                var b = element.getAsJsonArray();
+                if (b.size() < 7 || count++ >= 24) continue;
+                for (int i = 0; i < 6; i++) boxes.append(Math.max(0, Math.min(16, b.get(i).getAsFloat()))).append(',');
+                String hex = b.get(6).getAsString().replace("#", "");
+                boxes.append("ff").append(hex.matches("[0-9a-fA-F]{6}") ? hex : "888888").append(';');
+            }
+            tag.putString("model", boxes.toString());
+        }
         if (o.has("mechanics")) tag.putString("mechanics", o.get("mechanics").toString());
         tag.putBoolean("mine3", type.equals("pickaxe") && o.has("mine3") && o.get("mine3").getAsBoolean());
         if (type.equals("block") && o.has("magnet") && o.get("magnet").getAsBoolean())
@@ -166,6 +180,8 @@ final class Things {
         @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             ItemStack stack = player.getItemInHand(hand);
+            if (Summons.use(stack, level, player))
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
             int cooldown = Mechanics.run(stack, "use", level, player.position(), player, null);
             if (cooldown > 0) {
                 player.getCooldowns().addCooldown(this, cooldown);

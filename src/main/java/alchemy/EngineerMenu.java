@@ -45,7 +45,7 @@ public class EngineerMenu extends AbstractContainerMenu {
             ability работает только при type item. Не обещай того, чего нет в этих полях
             (например, верстак 4x4 пока невозможен). Картинку переделай под новое назначение,
             сохранив материалы и цвета. Для block и chest это сплошная текстура грани 16x16.
-            """ + Mechanics.PROMPT + Keys.PROMPT + Ai.ART + "}";
+            """ + Mechanics.PROMPT + Keys.PROMPT + Summons.PROMPT + World.PROMPT + Ai.ART + "}";
 
     private final SimpleContainer input;
     private final ContainerLevelAccess access;

@@ -52,6 +52,13 @@ public class AlchemyMenu extends AbstractContainerMenu {
 
     private String describe() {
         StringBuilder out = new StringBuilder();
+        boolean split = station != null && station.getBlockState().is(AlchemyMod.DECON);
+        if (split) {
+            int used = 0;
+            for (int i = 0; i < 9; i++) if (!grid.getItem(i).isEmpty()) used++;
+            if (used != 1) return "";
+            out.append("РАЗБЕРИ\n");
+        }
         for (int i = 0; i < 9; i++) {
             ItemStack s = grid.getItem(i);
             if (s.isEmpty()) continue;
@@ -141,6 +148,6 @@ public class AlchemyMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, AlchemyMod.TABLE);
+        return stillValid(access, player, AlchemyMod.TABLE) || stillValid(access, player, AlchemyMod.DECON);
     }
 }

@@ -35,10 +35,12 @@ public class AlchemyClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeysClient.register();
+        ModelsClient.register();
         MenuScreens.register(AlchemyMod.MENU, TableScreen::new);
         MenuScreens.register(AlchemyMod.ENGINEER_MENU, EngineerScreen::new);
         for (var item : Things.ALL)
             BuiltinItemRendererRegistry.INSTANCE.register(item, (stack, mode, pose, buffers, light, overlay) -> {
+                if (ModelsClient.draw(stack, pose, buffers, light, overlay)) return;
                 if (stack.is(Things.CUBE_ITEM)) cube(stack, pose, buffers, light, overlay);
                 else face(stack, pose, buffers, light, overlay, 0.5f);
             });
@@ -62,7 +64,10 @@ public class AlchemyClient implements ClientModInitializer {
                     light, OverlayTexture.NO_OVERLAY, color);
         }, Things.HELMET, Things.CHEST, Things.LEGS, Things.BOOTS);
         BlockEntityRenderers.register(Things.CUBE_ENTITY, context ->
-                (be, delta, pose, buffers, light, overlay) -> cube(be.item, pose, buffers, light, overlay));
+                (be, delta, pose, buffers, light, overlay) -> {
+                    if (!ModelsClient.draw(be.item, pose, buffers, light, overlay))
+                        cube(be.item, pose, buffers, light, overlay);
+                });
     }
 
     private static int mainColor(ItemStack stack) {

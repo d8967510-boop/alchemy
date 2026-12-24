@@ -40,6 +40,8 @@ final class Mechanics {
             Управляемый полёт (джетпак, крылья): {"when":"key_X","action":"jetpack","mode":"toggle"}.
             Топливо и полоска на экране есть у полёта всегда, перезарядка тоже: это не нужно делать механикой.
             Если игрок просит поведение, поле mechanics обязательно, одного урона мало.
+            Ещё боевые action: fireball (огненный шар), shield (щит), chain_lightning (по монстрам рядом),
+            drain (вампиризм, when hit). Заморозка это freeze.
             Ещё action движения: dash, backdash, leap, high_jump, hover, glide, boost (рывок по взгляду),
             jetpack, levitate, slow_fall, slam (вниз), stop, teleport_look, blink, teleport_up,
             teleport_spawn, random_teleport, mark (запомнить место), recall (вернуться), swap, bring,
@@ -80,7 +82,8 @@ final class Mechanics {
         for (JsonObject m : list(stack, when)) {
             try {
                 String action = text(m, "action");
-                boolean strong = Set.of("lightning", "explode", "summon").contains(action);
+                boolean strong = Set.of("lightning", "explode", "summon", "guards", "mine", "dome", "wall",
+                        "day", "night", "weather_clear", "weather_rain", "firework", "message", "sound").contains(action);
                 int ticks = number(m, "cooldown", 2, strong ? 5 : 1, 60) * 20;
                 longest = Math.max(longest, ticks);
                 // для tick и redstone частоту задаёт сама перезарядка
@@ -117,6 +120,37 @@ final class Mechanics {
         if (action.equals("throw")) {
             if (player instanceof net.minecraft.server.level.ServerPlayer thrower)
                 Extras.throwItem(thrower, text(m, "on_hit"), power);
+            return;
+        }
+
+        if (action.equals("fireball") && player != null) {
+            var ball = EntityType.SMALL_FIREBALL.create(world);
+            if (ball == null) return;
+            Vec3 way = player.getLookAngle();
+            ball.setPos(player.getX() + way.x, player.getEyeY() + way.y, player.getZ() + way.z);
+            ball.setOwner(player);
+            ball.setDeltaMovement(way);
+            world.addFreshEntity(ball);
+            return;
+        }
+        if (action.equals("shield") && player != null) {
+            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
+                    200, Math.min(3, power / 3)));
+            return;
+        }
+        if (action.equals("chain_lightning")) {
+            world.getEntitiesOfClass(Monster.class, new AABB(point, point).inflate(radius))
+                    .stream().limit(Math.min(5, power)).forEach(e -> bolt(world, e.position()));
+            return;
+        }
+        if (action.equals("drain") && player != null) {
+            for (LivingEntity e : targets)
+                if (e != player && e.hurt(world.damageSources().magic(), power)) player.heal(power / 2f);
+            return;
+        }
+
+        if (World.NAMES.contains(action)) {
+            World.apply(m, action, world, origin, player, point, radius, power);
             return;
         }
 
