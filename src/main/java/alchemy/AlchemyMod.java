@@ -29,6 +29,8 @@ public class AlchemyMod implements ModInitializer {
     public static final Block ENGINEER = new Station.Table(true);
     public static MenuType<EngineerMenu> ENGINEER_MENU;
     public static final Block DECON = new Station.Table(false);
+    public static final Block BIG = new Station.Table(false);
+    public static MenuType<AlchemyMenu> BIG_MENU;
     public static MenuType<AlchemyMenu> MENU;
     static BlockEntityType<Station.Entity> STATION_ENTITY;
 
@@ -72,9 +74,15 @@ public class AlchemyMod implements ModInitializer {
         Registry.register(BuiltInRegistries.BLOCK, id("decon"), DECON);
         Registry.register(BuiltInRegistries.ITEM, id("decon"), new BlockItem(DECON, new Item.Properties()));
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(DECON));
+        Registry.register(BuiltInRegistries.BLOCK, id("big"), BIG);
+        Registry.register(BuiltInRegistries.ITEM, id("big"), new BlockItem(BIG, new Item.Properties()));
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(BIG));
+        BIG_MENU = Registry.register(BuiltInRegistries.MENU, id("big"), new MenuType<>(
+                (syncId, inv) -> new AlchemyMenu(BIG_MENU, 9, syncId, inv, ContainerLevelAccess.NULL, null),
+                FeatureFlags.VANILLA_SET));
         Summons.register();
         STATION_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("station"),
-                BlockEntityType.Builder.of(Station.Entity::new, TABLE, ENGINEER, DECON).build(null));
+                BlockEntityType.Builder.of(Station.Entity::new, TABLE, ENGINEER, DECON, BIG).build(null));
         EngineerMenu.registerNetwork();
         Keys.register();
         Extras.register();

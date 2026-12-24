@@ -43,8 +43,10 @@ final class Station {
                 var access = ContainerLevelAccess.create(level, pos);
                 player.openMenu(new SimpleMenuProvider((id, inv, p) -> engineer
                         ? new EngineerMenu(id, inv, access, station)
-                        : new AlchemyMenu(id, inv, access, station),
+                        : state.is(AlchemyMod.BIG) ? new AlchemyMenu(AlchemyMod.BIG_MENU, 9, id, inv, access, station)
+                        : new AlchemyMenu(AlchemyMod.MENU, 3, id, inv, access, station),
                         Component.literal(engineer ? "Инженерный стол"
+                        : state.is(AlchemyMod.BIG) ? "Большой алхимический стол"
                         : state.is(AlchemyMod.DECON) ? "Деконструктор" : "Алхимический стол")));
             }
             return InteractionResult.SUCCESS;
@@ -59,7 +61,7 @@ final class Station {
     }
 
     static class Entity extends BlockEntity {
-        final SimpleContainer grid = new SimpleContainer(9);
+        final SimpleContainer grid = new SimpleContainer(81);
         final SimpleContainer results = new SimpleContainer(3);
         final List<JsonObject> options = new ArrayList<>();
         String key = "";

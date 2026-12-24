@@ -24,45 +24,58 @@ public class AlchemyMenu extends AbstractContainerMenu {
     private final ContainerData busy;
     private final Station.Entity station;
 
+    final int side;
+    private final int cells;
+
     public AlchemyMenu(int id, Inventory inv) {
-        this(id, inv, ContainerLevelAccess.NULL, null);
+        this(AlchemyMod.MENU, 3, id, inv, ContainerLevelAccess.NULL, null);
     }
 
-    AlchemyMenu(int id, Inventory inv, ContainerLevelAccess access, Station.Entity station) {
-        super(AlchemyMod.MENU, id);
+    AlchemyMenu(MenuType<AlchemyMenu> type, int side, int id, Inventory inv,
+                ContainerLevelAccess access, Station.Entity station) {
+        super(type, id);
+        this.side = side;
+        this.cells = side * side;
         this.access = access;
         this.station = station;
-        grid = station == null ? new SimpleContainer(9) : station.grid;
+        grid = station == null ? new SimpleContainer(81) : station.grid;
         results = station == null ? new SimpleContainer(3) : station.results;
         busy = station == null ? new SimpleContainerData(1) : station.data;
-        for (int i = 0; i < 9; i++) addSlot(new Slot(grid, i, 14 + i % 3 * 18, 22 + i / 3 * 18) {
+        for (int i = 0; i < cells; i++) addSlot(new Slot(grid, i, 14 + i % side * 18, 22 + i / side * 18) {
             @Override public boolean mayPlace(ItemStack s) { return !busy(); }
             @Override public boolean mayPickup(Player p) { return !busy(); }
         });
-        for (int i = 0; i < 3; i++) addSlot(new Slot(results, i, 134, 18 + i * 22) {
+        for (int i = 0; i < 3; i++) addSlot(new Slot(results, i, side == 3 ? 134 : 190, 18 + i * 22) {
             @Override public boolean mayPlace(ItemStack s) { return false; }
             @Override public boolean mayPickup(Player p) { return false; }
         });
-        for (int i = 0; i < 27; i++) addSlot(new Slot(inv, i + 9, 20 + i % 9 * 18, 100 + i / 9 * 18));
-        for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, 20 + i * 18, 158));
+        int x = side == 3 ? 20 : 48, y = inventoryY();
+        for (int i = 0; i < 27; i++) addSlot(new Slot(inv, i + 9, x + i % 9 * 18, y + i / 9 * 18));
+        for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, x + i * 18, y + 58));
         addDataSlots(busy);
     }
+
+    int inventoryY() { return side == 3 ? 100 : 198; }
 
     boolean busy() { return busy.get(0) == 1; }
 
     private String describe() {
         StringBuilder out = new StringBuilder();
         boolean split = station != null && station.getBlockState().is(AlchemyMod.DECON);
+        if (side == 9) out.append("БОЛЬШОЙ СТОЛ 9x9: возможны сложные многодетальные устройства, "
+                + "расположение образует чертёж\n");
         if (split) {
             int used = 0;
-            for (int i = 0; i < 9; i++) if (!grid.getItem(i).isEmpty()) used++;
+            for (int i = 0; i < cells; i++) if (!grid.getItem(i).isEmpty()) used++;
             if (used != 1) return "";
             out.append("РАЗБЕРИ\n");
         }
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < cells; i++) {
             ItemStack s = grid.getItem(i);
             if (s.isEmpty()) continue;
-            out.append("клетка ").append(i + 1).append(": ").append(s.getHoverName().getString());
+            if (side == 3) out.append("клетка ").append(i + 1).append(": ");
+            else out.append("ряд ").append(i / 9 + 1).append(" колонка ").append(i % 9 + 1).append(": ");
+            out.append(s.getHoverName().getString());
             CompoundTag tag = s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             if (tag.contains("parts"))
                 out.append(" (").append(tag.getString("about"))
@@ -75,7 +88,7 @@ public class AlchemyMenu extends AbstractContainerMenu {
 
     private String parts() {
         List<String> names = new ArrayList<>();
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < cells; i++) {
             ItemStack s = grid.getItem(i);
             if (s.isEmpty()) continue;
             CompoundTag tag = s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
@@ -105,7 +118,7 @@ public class AlchemyMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player p, int button) {
         if (!(p instanceof ServerPlayer player) || busy()) return false;
         String now = describe();
-        if (button == 0 && !now.isEmpty()) {
+        if (button == 0 && !parts().isEmpty() && !now.isEmpty()) {
             boolean again = now.equals(station.key) && !station.options.isEmpty();
             station.key = now;
             var saved = Ai.saved(now);
@@ -127,7 +140,7 @@ public class AlchemyMenu extends AbstractContainerMenu {
         } else if (button >= 1 && button <= station.options.size() && now.equals(station.key)) {
             ItemStack result = results.getItem(button - 1).copy();
             Ai.save(station.key, station.options);
-            for (int i = 0; i < 9; i++) grid.removeItem(i, 1);
+            for (int i = 0; i < cells; i++) grid.removeItem(i, 1);
             player.getInventory().placeItemBackInInventory(result);
             show(List.of());
         }
@@ -137,10 +150,10 @@ public class AlchemyMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem() || (index >= 9 && index < 12)) return ItemStack.EMPTY;
+        if (!slot.hasItem() || (index >= cells && index < cells + 3)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack before = stack.copy();
-        if (!moveItemStackTo(stack, index < 9 ? 12 : 0, index < 9 ? 48 : 9, false)) return ItemStack.EMPTY;
+        if (!moveItemStackTo(stack, index < cells ? cells + 3 : 0, index < cells ? cells + 39 : cells, false)) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
         return before;
@@ -148,6 +161,6 @@ public class AlchemyMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, AlchemyMod.TABLE) || stillValid(access, player, AlchemyMod.DECON);
+        return stillValid(access, player, AlchemyMod.BIG) || stillValid(access, player, AlchemyMod.TABLE) || stillValid(access, player, AlchemyMod.DECON);
     }
 }

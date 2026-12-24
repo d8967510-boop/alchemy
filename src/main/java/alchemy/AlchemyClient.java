@@ -37,6 +37,7 @@ public class AlchemyClient implements ClientModInitializer {
         KeysClient.register();
         ModelsClient.register();
         MenuScreens.register(AlchemyMod.MENU, TableScreen::new);
+        MenuScreens.register(AlchemyMod.BIG_MENU, TableScreen::new);
         MenuScreens.register(AlchemyMod.ENGINEER_MENU, EngineerScreen::new);
         for (var item : Things.ALL)
             BuiltinItemRendererRegistry.INSTANCE.register(item, (stack, mode, pose, buffers, light, overlay) -> {
@@ -120,10 +121,10 @@ public class AlchemyClient implements ClientModInitializer {
 
         EngineerScreen(EngineerMenu menu, Inventory inv, Component title) {
             super(menu, inv, title);
-            imageWidth = 200;
-            imageHeight = 182;
-            inventoryLabelX = 20;
-            inventoryLabelY = 89;
+            imageWidth = menu.side == 3 ? 200 : 258;
+            imageHeight = menu.inventoryY() + 82;
+            inventoryLabelX = menu.side == 3 ? 20 : 48;
+            inventoryLabelY = menu.inventoryY() - 11;
         }
 
         @Override
@@ -203,8 +204,9 @@ public class AlchemyClient implements ClientModInitializer {
         @Override
         protected void init() {
             super.init();
-            create = button("Создать", 72, 40, 54, 0);
-            for (int i = 0; i < 3; i++) button("Взять", 155, 17 + i * 22, 38, i + 1);
+            boolean small = menu.side == 3;
+            create = button("Создать", small ? 72 : 190, small ? 40 : 90, small ? 54 : 60, 0);
+            for (int i = 0; i < 3; i++) button("Взять", small ? 155 : 211, 17 + i * 22, 38, i + 1);
         }
 
         @Override
